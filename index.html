@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ゲーム攻略サーチ</title> <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <h1>🎮 ゲーム攻略サーチ 🎮</h1> <p>ゲーム攻略サイトを検索してお気に入り登録しよう！</p>
+
+    <hr>
+
+    <h2>🔍 Googleで攻略サイトを探す！</h2>
+    <div class="search-section">
+        <input type="text" id="externalSearchInput" placeholder="ゲーム名やキーワードを入力" autofocus>
+        <button id="externalSearchButton">Googleで検索！</button>
+    </div>
+    <p>※ Google検索結果から、気に入ったサイトのタイトルとURLをコピーして、下のお気に入り登録欄に入力してね。</p>
+
+    <hr>
+
+    <h2>⭐ 攻略サイトをお気に入り登録！</h2>
+    <div class="add-favorite-section">
+        <input type="text" id="favoriteTitleInput" placeholder="サイトのタイトルを入力（例: ゼルダ攻略Wiki）">
+        <input type="url" id="favoriteUrlInput" placeholder="サイトのURLを貼り付け（https://...）">
+        <button id="addFavoriteManualButton">お気に入りに追加！</button>
+    </div>
+
+    <hr>
+
+    <h2>⭐ お気に入りリスト</h2> <div id="favoritesList" class="site-list">
+        </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

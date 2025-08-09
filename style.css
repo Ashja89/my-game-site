@@ -1,0 +1,73 @@
+/* --- favicon表示用 --- */
+.site-favicon {
+    width: 20px;
+    height: 20px;
+    margin-right: 8px;
+    vertical-align: middle;
+}
+
+/* --- お気に入りリストのアイテム --- */
+.site-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px;
+    border-bottom: 1px solid #eee;
+}
+
+.site-item:last-child {
+    border-bottom: none;
+}
+
+.site-item-content {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+}
+
+.site-item-content a {
+    color: #007bff;
+    text-decoration: none;
+    font-size: 17px;
+    flex-grow: 1;
+}
+
+.site-item-content a:hover {
+    text-decoration: underline;
+}
+
+/* --- 削除ボタン --- */
+.remove-favorite-button {
+    background-color: #dc3545;
+    color: white;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: background-color 0.3s ease;
+    flex-shrink: 0;
+    width: auto;
+}
+
+.remove-favorite-button:hover {
+    background-color: #c82333;
+}
+
+/* --- iPad向けレスポンシブ --- */
+@media (max-width: 768px) {
+    .site-item {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 10px;
+    }
+
+    .site-item-content {
+        margin-bottom: 8px;
+    }
+
+    .remove-favorite-button {
+        width: 100%;
+    }
+}
