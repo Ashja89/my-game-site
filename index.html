@@ -3,34 +3,335 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ゲーム攻略サーチ</title> <link rel="stylesheet" href="style.css">
+    <title>ゲーム攻略サーチ</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* 認証UI用のCSS */
+        .auth-section {
+            margin-bottom: 20px;
+            padding: 15px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            background-color: #f9f9f9;
+        }
+        .auth-section input {
+            padding: 8px;
+            margin-right: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        .auth-section button {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-right: 5px;
+        }
+        #loginButton, #signupButton {
+            background-color: #28a745;
+            color: white;
+        }
+        #logoutButton {
+            background-color: #dc3545;
+            color: white;
+        }
+        #authStatus {
+            font-weight: bold;
+            margin-top: 10px;
+        }
+    </style>
 </head>
 <body>
-    <h1>🎮 ゲーム攻略サーチ 🎮</h1> <p>ゲーム攻略サイトを検索してお気に入り登録しよう！</p>
+    <h1>🎮 ゲーム攻略サーチ 🎮</h1>
+    <p>ゲーム攻略サイトを検索してお気に入り登録しよう!</p>
 
     <hr>
+    
+    <h2>🔐 ログイン・同期</h2>
+    <div class="auth-section">
+        <div id="loggedOutView">
+            <p>異なる端末間で同期するには、アカウントにログインまたは新規登録してください。</p>
+            <input type="email" id="authEmailInput" placeholder="メールアドレス" required>
+            <input type="password" id="authPasswordInput" placeholder="パスワード" required>
+            <button id="loginButton">ログイン</button>
+            <button id="signupButton">新規登録</button>
+        </div>
+        <div id="loggedInView" style="display:none;">
+            <p><span id="authStatus"></span></p>
+            <button id="logoutButton">ログアウト</button>
+        </div>
+    </div>
+    <hr>
 
-    <h2>🔍 Googleで攻略サイトを探す！</h2>
+    <h2>🔍 Googleで攻略サイトを探す!</h2>
     <div class="search-section">
         <input type="text" id="externalSearchInput" placeholder="ゲーム名やキーワードを入力" autofocus>
-        <button id="externalSearchButton">Googleで検索！</button>
+        <button id="externalSearchButton">Googleで検索!</button>
     </div>
     <p>※ Google検索結果から、気に入ったサイトのタイトルとURLをコピーして、下のお気に入り登録欄に入力してね。</p>
 
     <hr>
 
-    <h2>⭐ 攻略サイトをお気に入り登録！</h2>
+    <h2>⭐ 攻略サイトをお気に入り登録!</h2>
     <div class="add-favorite-section">
-        <input type="text" id="favoriteTitleInput" placeholder="サイトのタイトルを入力（例: ゼルダ攻略Wiki）">
-        <input type="url" id="favoriteUrlInput" placeholder="サイトのURLを貼り付け（https://...）">
-        <button id="addFavoriteManualButton">お気に入りに追加！</button>
+        <input type="text" id="favoriteTitleInput" placeholder="サイトのタイトルを入力(例: ゼルダ攻略Wiki)">
+        <input type="url" id="favoriteUrlInput" placeholder="サイトのURLを貼り付け(https://...)">
+        <button id="addFavoriteManualButton">お気に入りに追加!</button>
     </div>
 
     <hr>
 
-    <h2>⭐ お気に入りリスト</h2> <div id="favoritesList" class="site-list">
-        </div>
+    <h2>⭐ お気に入りリスト</h2>
+    <div id="favoritesList" class="site-list"></div>
 
-    <script src="script.js"></script>
+    <!-- Firebase v8 (互換モード) -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyB0ZpuIvokKUPe4eWBIfLgwdlb9S3umoHE",
+            authDomain: "my-gamesite.firebaseapp.com",
+            projectId: "my-gamesite",
+            storageBucket: "my-gamesite.firebasestorage.app",
+            messagingSenderId: "158075383916",
+            appId: "1:158075383916:web:d4a0339f82c6e1d9052849",
+            measurementId: "G-8RY5GSE6WT"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        const externalSearchInput = document.getElementById('externalSearchInput');
+        const externalSearchButton = document.getElementById('externalSearchButton');
+        const favoriteTitleInput = document.getElementById('favoriteTitleInput');
+        const favoriteUrlInput = document.getElementById('favoriteUrlInput');
+        const addFavoriteManualButton = document.getElementById('addFavoriteManualButton');
+        const favoritesListDiv = document.getElementById('favoritesList');
+        const authEmailInput = document.getElementById('authEmailInput');
+        const authPasswordInput = document.getElementById('authPasswordInput');
+        const loginButton = document.getElementById('loginButton');
+        const signupButton = document.getElementById('signupButton');
+        const logoutButton = document.getElementById('logoutButton');
+        const loggedOutView = document.getElementById('loggedOutView');
+        const loggedInView = document.getElementById('loggedInView');
+        const authStatus = document.getElementById('authStatus');
+
+        let currentUserId = null;
+        let favoritesUnsubscribe = null;
+
+        async function loadFavorites() {
+            if (!currentUserId) return [];
+            try {
+                const docRef = db.collection("favorites").doc(currentUserId);
+                const doc = await docRef.get();
+                return doc.exists ? (doc.data().sites || []) : [];
+            } catch (error) {
+                console.error("お気に入り情報の読み込みに失敗しました:", error);
+                return [];
+            }
+        }
+
+        async function saveFavorites(favorites) {
+            if (!currentUserId) {
+                alert("お気に入り情報を保存するにはログインしてください。");
+                return;
+            }
+            try {
+                await db.collection("favorites").doc(currentUserId).set({ sites: favorites });
+                console.log("お気に入り情報をサーバーに保存しました。");
+            } catch (error) {
+                console.error("お気に入り情報の保存に失敗しました:", error);
+            }
+        }
+
+        function setupRealtimeListener() {
+            if (favoritesUnsubscribe) favoritesUnsubscribe();
+            if (!currentUserId) return;
+
+            const docRef = db.collection("favorites").doc(currentUserId);
+            favoritesUnsubscribe = docRef.onSnapshot((doc) => {
+                console.log("リアルタイム更新を検知しました");
+                const favorites = doc.exists ? (doc.data().sites || []) : [];
+                renderFavoritesList(favorites);
+            }, (error) => {
+                console.error("リアルタイム監視エラー:", error);
+            });
+        }
+
+        function getFaviconUrl(siteUrl) {
+            try {
+                const domain = new URL(siteUrl).hostname;
+                return `https://www.google.com/s2/favicons?domain=${domain}`;
+            } catch {
+                return '';
+            }
+        }
+
+        function renderFavoriteItem(site) {
+            const div = document.createElement('div');
+            div.classList.add('site-item');
+
+            const contentDiv = document.createElement('div');
+            contentDiv.classList.add('site-item-content');
+
+            const faviconImg = document.createElement('img');
+            faviconImg.src = getFaviconUrl(site.url);
+            faviconImg.alt = "favicon";
+            faviconImg.classList.add('site-favicon');
+
+            const link = document.createElement('a');
+            link.href = site.url;
+            link.textContent = site.title;
+            link.target = "_blank";
+            link.title = site.url;
+
+            contentDiv.appendChild(faviconImg);
+            contentDiv.appendChild(link);
+            div.appendChild(contentDiv);
+
+            const actionsDiv = document.createElement('div');
+            actionsDiv.classList.add('site-actions');
+
+            const removeButton = document.createElement('button');
+            removeButton.innerHTML = '⭐ お気に入りから削除';
+            removeButton.classList.add('remove-favorite-button');
+            removeButton.onclick = () => {
+                if (confirm(`「${site.title}」を本当に削除しますか?`)) {
+                    removeFavorite(site.url);
+                }
+            };
+
+            actionsDiv.appendChild(removeButton);
+            div.appendChild(actionsDiv);
+            return div;
+        }
+
+        function renderFavoritesList(favorites) {
+            favoritesListDiv.innerHTML = '';
+            if (favorites.length === 0) {
+                favoritesListDiv.innerHTML = currentUserId 
+                    ? '<p>まだお気に入りのサイトはありません。</p>'
+                    : '<p>ログインすると、お気に入りリストを同期して利用できます。</p>';
+                return;
+            }
+            favorites.forEach(site => {
+                favoritesListDiv.appendChild(renderFavoriteItem(site));
+            });
+        }
+
+        async function addFavoriteManual() {
+            if (!currentUserId) {
+                alert('お気に入り登録にはログインが必要です。');
+                return;
+            }
+            
+            const title = favoriteTitleInput.value.trim();
+            const url = favoriteUrlInput.value.trim();
+
+            if (!title || !url) {
+                alert('サイトのタイトルとURLを両方入力してください!');
+                return;
+            }
+            if (!url.startsWith('http://') && !url.startsWith('https://')) {
+                alert('URLは「https://」または「http://」で始まる正しい形式で入力してください!');
+                return;
+            }
+
+            let favorites = await loadFavorites();
+            if (favorites.some(fav => fav.url === url)) {
+                alert(`「${title}」は既にお気に入りに追加されています!`);
+                return;
+            }
+
+            favorites.push({ title, url });
+            await saveFavorites(favorites);
+
+            alert(`「${title}」をお気に入りに追加しました!`);
+            favoriteTitleInput.value = '';
+            favoriteUrlInput.value = '';
+        }
+
+        async function removeFavorite(urlToRemove) {
+            if (!currentUserId) return;
+            let favorites = await loadFavorites();
+            favorites = favorites.filter(fav => fav.url !== urlToRemove);
+            await saveFavorites(favorites);
+            alert('お気に入りから削除しました。');
+        }
+
+        function performExternalSearch() {
+            const query = externalSearchInput.value.trim();
+            if (!query) {
+                alert('検索キーワードを入力してください!');
+                return;
+            }
+            const searchUrl = `https://www.google.com/search?q=${encodeURIComponent(query + " ゲーム攻略")}`;
+            window.open(searchUrl, '_blank');
+        }
+
+        function handleLogin() {
+            const email = authEmailInput.value;
+            const password = authPasswordInput.value;
+            if (!email || !password) return alert('メールアドレスとパスワードを入力してください。');
+
+            auth.signInWithEmailAndPassword(email, password)
+                .catch((error) => alert(`ログインエラー: ${error.message}`));
+        }
+
+        function handleSignup() {
+            const email = authEmailInput.value;
+            const password = authPasswordInput.value;
+            if (!email || !password) return alert('メールアドレスとパスワードを入力してください。');
+            if (password.length < 6) return alert('パスワードは6文字以上が必要です。');
+
+            auth.createUserWithEmailAndPassword(email, password)
+                .then(() => alert('新規登録に成功しました!自動的にログインされます。'))
+                .catch((error) => alert(`新規登録エラー: ${error.message}`));
+        }
+
+        function handleLogout() {
+            auth.signOut().catch((error) => console.error("ログアウトエラー:", error));
+        }
+
+        externalSearchButton.addEventListener('click', performExternalSearch);
+        externalSearchInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') performExternalSearch();
+        });
+
+        addFavoriteManualButton.addEventListener('click', addFavoriteManual);
+        favoriteTitleInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') favoriteUrlInput.focus();
+        });
+        favoriteUrlInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') addFavoriteManual();
+        });
+
+        loginButton.addEventListener('click', handleLogin);
+        signupButton.addEventListener('click', handleSignup);
+        logoutButton.addEventListener('click', handleLogout);
+
+        auth.onAuthStateChanged(user => {
+            if (user) {
+                currentUserId = user.uid;
+                authStatus.textContent = `ログイン中: ${user.email}`;
+                loggedOutView.style.display = 'none';
+                loggedInView.style.display = 'block';
+                setupRealtimeListener();
+            } else {
+                currentUserId = null;
+                authStatus.textContent = '';
+                loggedOutView.style.display = 'block';
+                loggedInView.style.display = 'none';
+                if (favoritesUnsubscribe) {
+                    favoritesUnsubscribe();
+                    favoritesUnsubscribe = null;
+                }
+                renderFavoritesList([]);
+            }
+        });
+    </script>
 </body>
 </html>
